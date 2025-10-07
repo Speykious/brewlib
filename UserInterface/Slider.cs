@@ -42,7 +42,7 @@ namespace BrewLib.UserInterface
                 if (disabled || dragged) return false;
                 dragButton = e.Button;
                 dragged = true;
-                Value = GetValueForPosition(new Vector2(e.X, e.Y));
+                Value = GetValueForPosition(manager.InputManager.MousePosition);
                 DragStart(dragButton);
                 return true;
             };
