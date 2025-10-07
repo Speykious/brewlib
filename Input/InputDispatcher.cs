@@ -1,6 +1,7 @@
 ﻿using OpenTK;
 using OpenTK.Input;
 using System.Collections.Generic;
+using OpenTK.Windowing.Common;
 
 namespace BrewLib.Input
 {
@@ -81,14 +82,6 @@ namespace BrewLib.Input
         {
             foreach (var handler in handlers)
                 if (handler.OnKeyUp(e))
-                    return true;
-            return false;
-        }
-
-        public bool OnKeyPress(KeyPressEventArgs e)
-        {
-            foreach (var handler in handlers)
-                if (handler.OnKeyPress(e))
                     return true;
             return false;
         }

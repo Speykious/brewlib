@@ -4,6 +4,7 @@ using BrewLib.Graphics.Textures;
 using BrewLib.Util;
 using OpenTK;
 using OpenTK.Graphics;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Graphics.Drawables
 {
@@ -26,15 +27,15 @@ namespace BrewLib.Graphics.Drawables
         {
             if (Texture == null) return;
 
-            var width = bounds.Width + Outset.Horizontal;
-            var height = bounds.Height + Outset.Vertical;
+            var width = bounds.Size.X + Outset.Horizontal;
+            var height = bounds.Size.Y + Outset.Vertical;
 
-            var x0 = bounds.Left - Outset.Left;
-            var y0 = bounds.Top - Outset.Top;
+            var x0 = bounds.Min.X - Outset.Left;
+            var y0 = bounds.Min.Y - Outset.Top;
             var x1 = x0 + Borders.Left;
             var y1 = y0 + Borders.Top;
-            var x2 = bounds.Right + Outset.Right - (Texture.Width - Borders.Right);
-            var y2 = bounds.Bottom + Outset.Bottom - (Texture.Height - Borders.Bottom);
+            var x2 = bounds.Max.X + Outset.Right - (Texture.Width - Borders.Right);
+            var y2 = bounds.Max.Y + Outset.Bottom - (Texture.Height - Borders.Bottom);
 
             var horizontalScale = (x2 - x1) / (Borders.Right - Borders.Left);
             var verticalScale = (y2 - y1) / (Borders.Bottom - Borders.Top);

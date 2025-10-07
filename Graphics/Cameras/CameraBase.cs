@@ -1,6 +1,7 @@
 ﻿using OpenTK;
 using System;
 using System.Drawing;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Graphics.Cameras
 {
@@ -117,8 +118,8 @@ namespace BrewLib.Graphics.Cameras
             var deviceX = 2 * (screenCoords.X / viewport.Width) - 1;
             var deviceY = -2 * (screenCoords.Y / viewport.Height) + 1;
 
-            var near = Vector4.Transform(new Vector4(deviceX, deviceY, NearPlane, 1), invertedProjectionView).Xyz;
-            var far = Vector4.Transform(new Vector4(deviceX, deviceY, FarPlane, 1), invertedProjectionView).Xyz;
+            var near = Vector4.TransformRow(new Vector4(deviceX, deviceY, NearPlane, 1), invertedProjectionView).Xyz;
+            var far = Vector4.TransformRow(new Vector4(deviceX, deviceY, FarPlane, 1), invertedProjectionView).Xyz;
             var direction = Vector3.Normalize(far - near);
 
             // The screen ray is parallel to the world plane
@@ -128,14 +129,14 @@ namespace BrewLib.Graphics.Cameras
         }
 
         public Box2 FromScreen(Box2 screenBox2)
-            => new Box2(FromScreen(new Vector2(screenBox2.Left, screenBox2.Top)).Xy, FromScreen(new Vector2(screenBox2.Right, screenBox2.Bottom)).Xy);
+            => new Box2(FromScreen(screenBox2.Min).Xy, FromScreen(screenBox2.Max).Xy);
 
         public Vector3 ToScreen(Vector3 worldCoords)
         {
             Validate();
             // TODO Vector3.Project() ?
 
-            var transformedPosition = Vector4.Transform(new Vector4(worldCoords, 1), projectionView);
+            var transformedPosition = Vector4.TransformRow(new Vector4(worldCoords, 1), projectionView);
             var devicePosition = transformedPosition.Xyz / Math.Abs(transformedPosition.W);
 
             return new Vector3(
@@ -149,7 +150,7 @@ namespace BrewLib.Graphics.Cameras
             => ToScreen(new Vector3(worldCoords));
 
         public Box2 ToScreen(Box2 worldBox2)
-            => new Box2(ToScreen(new Vector2(worldBox2.Left, worldBox2.Top)).Xy, ToScreen(new Vector2(worldBox2.Right, worldBox2.Bottom)).Xy);
+            => new Box2(ToScreen(worldBox2.Min).Xy, ToScreen(worldBox2.Max).Xy);
 
         public void LookAt(Vector3 target)
         {
@@ -172,8 +173,8 @@ namespace BrewLib.Graphics.Cameras
         public void Rotate(Vector3 axis, float angle)
         {
             var rotation = Matrix3.CreateFromAxisAngle(axis, angle);
-            Vector3.Transform(ref up, ref rotation, out up);
-            Vector3.Transform(ref forward, ref rotation, out forward);
+            Vector3.TransformRow(in up, in rotation, out up);
+            Vector3.TransformRow(in forward, in rotation, out forward);
             Invalidate();
         }
 

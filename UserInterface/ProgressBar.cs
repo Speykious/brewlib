@@ -4,6 +4,7 @@ using BrewLib.UserInterface.Skinning.Styles;
 using OpenTK;
 using System;
 using System.Globalization;
+using OpenTK.Mathematics;
 
 namespace BrewLib.UserInterface
 {
@@ -75,7 +76,7 @@ namespace BrewLib.UserInterface
             var minWidth = bar.MinSize.X;
 
             var barBounds = Bounds;
-            barBounds.Right = barBounds.Left + minWidth + (barBounds.Width - minWidth) * progress;
+            barBounds.Max = new Vector2(barBounds.Min.X + minWidth + (barBounds.Size.X - minWidth) * progress, barBounds.Max.Y);
             bar.Draw(drawContext, Manager.Camera, barBounds, actualOpacity);
         }
     }

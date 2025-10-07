@@ -1,6 +1,7 @@
 ﻿using BrewLib.Graphics.Cameras;
 using OpenTK;
 using System;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Graphics.Drawables
 {

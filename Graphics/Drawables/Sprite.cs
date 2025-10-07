@@ -5,6 +5,7 @@ using BrewLib.Util;
 using OpenTK;
 using OpenTK.Graphics;
 using System;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Graphics.Drawables
 {
@@ -31,8 +32,8 @@ namespace BrewLib.Graphics.Drawables
             var textureX1 = Texture.Width;
             var textureY1 = Texture.Height;
 
-            var scaleH = bounds.Width / Texture.Width;
-            var scaleV = bounds.Height / Texture.Height;
+            var scaleH = bounds.Size.X / Texture.Width;
+            var scaleV = bounds.Size.Y / Texture.Height;
 
             float scale;
             switch (ScaleMode)
@@ -41,13 +42,13 @@ namespace BrewLib.Graphics.Drawables
                     if (scaleH > scaleV)
                     {
                         scale = scaleH;
-                        textureY0 = (Texture.Height - bounds.Height / scale) * 0.5f;
+                        textureY0 = (Texture.Height - bounds.Size.Y / scale) * 0.5f;
                         textureY1 = Texture.Height - textureY0;
                     }
                     else
                     {
                         scale = scaleV;
-                        textureX0 = (Texture.Width - bounds.Width / scale) * 0.5f;
+                        textureX0 = (Texture.Width - bounds.Size.X / scale) * 0.5f;
                         textureX1 = Texture.Width - textureX0;
                     }
                     break;
@@ -64,17 +65,17 @@ namespace BrewLib.Graphics.Drawables
             {
                 case ScaleMode.Repeat:
                 case ScaleMode.RepeatFit:
-                    for (var y = bounds.Top; y < bounds.Bottom; y += Texture.Height * scale)
-                        for (var x = bounds.Left; x < bounds.Right; x += Texture.Width * scale)
+                    for (var y = bounds.Min.Y; y < bounds.Max.Y; y += Texture.Height * scale)
+                        for (var x = bounds.Min.X; x < bounds.Max.X; x += Texture.Width * scale)
                         {
-                            var textureX = Math.Min((bounds.Right - x) / scale, Texture.Width);
-                            var textureY = Math.Min((bounds.Bottom - y) / scale, Texture.Height);
+                            var textureX = Math.Min((bounds.Max.X - x) / scale, Texture.Width);
+                            var textureY = Math.Min((bounds.Max.Y - y) / scale, Texture.Height);
                             renderer.Draw(Texture, x, y, 0, 0,
                                 scale, scale, 0, color, 0, 0, textureX, textureY);
                         }
                     break;
                 default:
-                    renderer.Draw(Texture, (bounds.Left + bounds.Right) * 0.5f, (bounds.Top + bounds.Bottom) * 0.5f,
+                    renderer.Draw(Texture, (bounds.Min.X + bounds.Max.X) * 0.5f, (bounds.Min.Y + bounds.Max.Y) * 0.5f,
                         (textureX1 - textureX0) * 0.5f, (textureY1 - textureY0) * 0.5f,
                         scale, scale, Rotation, color, textureX0, textureY0, textureX1, textureY1);
                     break;

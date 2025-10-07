@@ -10,6 +10,7 @@ using OpenTK.Graphics.OpenGL;
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Graphics.Renderers
 {
@@ -324,10 +325,10 @@ namespace BrewLib.Graphics.Renderers
             var textureUvBounds = texture.UvBounds;
             var textureUvRatio = texture.UvRatio;
 
-            var textureU0 = textureUvBounds.Left + textureX0 * textureUvRatio.X;
-            var textureV0 = textureUvBounds.Top + textureY0 * textureUvRatio.Y;
-            var textureU1 = textureUvBounds.Left + textureX1 * textureUvRatio.X;
-            var textureV1 = textureUvBounds.Top + textureY1 * textureUvRatio.Y;
+            var textureU0 = textureUvBounds.Min.X + textureX0 * textureUvRatio.X;
+            var textureV0 = textureUvBounds.Min.Y + textureY0 * textureUvRatio.Y;
+            var textureU1 = textureUvBounds.Min.X + textureX1 * textureUvRatio.X;
+            var textureV1 = textureUvBounds.Min.Y + textureY1 * textureUvRatio.Y;
 
             float u0, v0, u1, v1;
             if (flipX)

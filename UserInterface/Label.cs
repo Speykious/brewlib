@@ -5,6 +5,7 @@ using BrewLib.UserInterface.Skinning.Styles;
 using BrewLib.Util;
 using OpenTK;
 using System;
+using OpenTK.Mathematics;
 
 namespace BrewLib.UserInterface
 {
@@ -118,14 +119,14 @@ namespace BrewLib.UserInterface
         {
             var position = AbsolutePosition;
             var bounds = textDrawable.GetCharacterBounds(index);
-            return new Box2(position.X + bounds.Left, position.Y + bounds.Top, position.X + bounds.Right, position.Y + bounds.Bottom);
+            return new Box2(position.X + bounds.Min.X, position.Y + bounds.Min.Y, position.X + bounds.Max.X, position.Y + bounds.Max.Y);
         }
 
         public void ForTextBounds(int startIndex, int endIndex, Action<Box2> action)
         {
             var position = AbsolutePosition;
             textDrawable.ForTextBounds(startIndex, endIndex, bounds =>
-                action(new Box2(position.X + bounds.Left, position.Y + bounds.Top, position.X + bounds.Right, position.Y + bounds.Bottom)));
+                action(new Box2(position.X + bounds.Min.X, position.Y + bounds.Min.Y, position.X + bounds.Max.X, position.Y + bounds.Max.Y)));
         }
 
         public int GetCharacterIndexAt(Vector2 position)

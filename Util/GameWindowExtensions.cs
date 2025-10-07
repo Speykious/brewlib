@@ -1,5 +1,6 @@
 ﻿using OpenTK;
 using System;
+using OpenTK.Windowing.Desktop;
 
 namespace BrewLib.Util
 {
@@ -11,7 +12,7 @@ namespace BrewLib.Util
             if (handle != IntPtr.Zero) return handle;
 
             // This handle is incorrect for some users, only use it if the window couldn't be found by title
-            return window.WindowInfo.Handle;
+            return window.GetWindowHandle();
         }
     }
 }

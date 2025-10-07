@@ -1,6 +1,4 @@
-﻿using System.Windows.Forms;
-
-namespace BrewLib.Util
+﻿namespace BrewLib.Util
 {
     public static class ClipboardHelper
     {

@@ -1,5 +1,6 @@
 ﻿using OpenTK;
 using System;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Util
 {

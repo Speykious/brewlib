@@ -6,6 +6,9 @@ using OpenTK;
 using OpenTK.Graphics;
 using OpenTK.Input;
 using System;
+using OpenTK.Mathematics;
+
+using Key = OpenTK.Windowing.GraphicsLibraryFramework.Keys;
 
 namespace BrewLib.UserInterface
 {
@@ -157,7 +160,7 @@ namespace BrewLib.UserInterface
                         if (hasFocus)
                             manager.KeyboardFocus = null;
                         break;
-                    case Key.BackSpace:
+                    case Key.Backspace:
                         if (selectionStart > 0 && selectionStart == cursorPosition)
                             selectionStart--;
                         ReplaceSelection("");
@@ -243,7 +246,7 @@ namespace BrewLib.UserInterface
                             selectionStart = cursorPosition;
                         break;
                     case Key.Enter:
-                    case Key.KeypadEnter:
+                    case Key.KeyPadEnter:
                         if (AcceptMultiline && (!EnterCommits || inputManager.Shift))
                             ReplaceSelection("\n");
                         else if (EnterCommits && hasCommitPending)
@@ -257,13 +260,9 @@ namespace BrewLib.UserInterface
             };
             OnKeyUp += (sender, e) =>
             {
-                return hasFocus;
-            };
-            OnKeyPress += (sender, e) =>
-            {
                 if (!hasFocus) return false;
-                ReplaceSelection(e.KeyChar.ToString());
-                return true;
+                ReplaceSelection(e.Key.ToString());
+                return hasFocus;
             };
             OnClickDown += (sender, e) =>
             {
@@ -299,8 +298,8 @@ namespace BrewLib.UserInterface
                         cursorLine.Draw(drawContext, Manager.Camera, selectionBounds, actualOpacity * 0.2f));
 
                 var bounds = content.GetCharacterBounds(cursorPosition);
-                var position = new Vector2(bounds.Left, bounds.Top + bounds.Height * 0.2f);
-                var scale = new Vector2(Manager.PixelSize, bounds.Height * 0.6f);
+                var position = new Vector2(bounds.Min.X, bounds.Max.Y * 0.2f);
+                var scale = new Vector2(Manager.PixelSize, bounds.Size.Y * 0.6f);
                 cursorLine.Draw(drawContext, Manager.Camera, new Box2(position, position + scale), actualOpacity);
             }
         }

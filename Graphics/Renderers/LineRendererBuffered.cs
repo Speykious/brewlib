@@ -9,6 +9,7 @@ using OpenTK.Graphics.OpenGL;
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Graphics.Renderers
 {

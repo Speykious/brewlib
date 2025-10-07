@@ -2,6 +2,8 @@
 using OpenTK;
 using OpenTK.Input;
 using System;
+using OpenTK.Mathematics;
+using OpenTK.Windowing.GraphicsLibraryFramework;
 
 namespace BrewLib.UserInterface
 {
@@ -51,7 +53,7 @@ namespace BrewLib.UserInterface
                 dragged = false;
                 RefreshStyle();
                 DragEnd(dragButton);
-                OnValueCommited?.Invoke(this, e);
+                OnValueCommited?.Invoke(this, EventArgs.Empty);
             };
             OnClickMove += (sender, e) =>
             {
@@ -66,7 +68,7 @@ namespace BrewLib.UserInterface
             var bounds = Bounds;
             var mouseX = Manager.Camera.FromScreen(position).X;
 
-            var value = MinValue + (MaxValue - MinValue) * (mouseX - bounds.Left) / bounds.Width;
+            var value = MinValue + (MaxValue - MinValue) * (mouseX - bounds.Min.X) / bounds.Size.X;
             if (Step != 0) value = Math.Min((int)(value / Step) * Step, MaxValue);
             return value;
         }

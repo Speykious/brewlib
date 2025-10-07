@@ -1,6 +1,7 @@
 ﻿using OpenTK;
 using System;
 using System.Drawing;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Graphics.Textures
 {
@@ -14,12 +15,12 @@ namespace BrewLib.Graphics.Textures
 
         private Box2 bounds;
         public Box2 Bounds => bounds;
-        public float X => bounds.Left;
-        public float Y => bounds.Top;
-        public float Width => bounds.Width;
-        public float Height => bounds.Height;
-        public Vector2 Size => new Vector2(bounds.Width, bounds.Height);
-        public Box2 UvBounds => Box2.FromTLRB(bounds.Top / texture.Height, bounds.Left / texture.Width, bounds.Right / texture.Width, bounds.Bottom / texture.Height);
+        public float X => bounds.Min.X;
+        public float Y => bounds.Min.Y;
+        public float Width => bounds.Size.X;
+        public float Height => bounds.Size.Y;
+        public Vector2 Size => bounds.Size;
+        public Box2 UvBounds => new Box2(bounds.Min.X / texture.Width, bounds.Min.Y / texture.Height, bounds.Max.X / texture.Width, bounds.Max.Y / texture.Height);
         public Vector2 UvRatio => new Vector2(1f / texture.Width, 1f / texture.Height);
 
         public Texture2dRegion(Texture2d texture, Box2 bounds, string description)
@@ -37,10 +38,10 @@ namespace BrewLib.Graphics.Textures
             if (x < 0 || y < 0)
                 throw new ArgumentOutOfRangeException();
 
-            var updateX = (int)bounds.Left + x;
-            var updateY = (int)bounds.Top + y;
+            var updateX = (int)bounds.Min.X + x;
+            var updateY = (int)bounds.Min.Y + y;
 
-            if (updateX + bitmap.Width > bounds.Right || updateY + bitmap.Height > bounds.Bottom)
+            if (updateX + bitmap.Width > bounds.Max.X || updateY + bitmap.Height > bounds.Max.Y)
                 throw new ArgumentOutOfRangeException();
 
             texture.Update(bitmap, updateX, updateY, textureOptions);

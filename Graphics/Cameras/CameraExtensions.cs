@@ -1,4 +1,5 @@
 ﻿using OpenTK;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Graphics.Cameras
 {
@@ -18,12 +19,12 @@ namespace BrewLib.Graphics.Cameras
         // Box2
 
         public static Box2 ToScreen(this Camera camera, Box2 worldBox2)
-            => new Box2(camera.ToScreen(new Vector2(worldBox2.Left, worldBox2.Top)).Xy, camera.ToScreen(new Vector2(worldBox2.Right, worldBox2.Bottom)).Xy);
+            => new Box2(camera.ToScreen(worldBox2.Min).Xy, camera.ToScreen(worldBox2.Max).Xy);
 
         public static Box2 FromScreen(this Camera camera, Box2 screenBox2)
-            => new Box2(camera.FromScreen(new Vector2(screenBox2.Left, screenBox2.Top)).Xy, camera.FromScreen(new Vector2(screenBox2.Right, screenBox2.Bottom)).Xy);
+            => new Box2(camera.FromScreen(screenBox2.Min).Xy, camera.FromScreen(screenBox2.Max).Xy);
 
         public static Box2 ToCamera(this Camera from, Camera to, Box2 box2)
-            => new Box2(from.ToCamera(to, new Vector2(box2.Left, box2.Top)), from.ToCamera(to, new Vector2(box2.Right, box2.Bottom)));
+            => new Box2(from.ToCamera(to, box2.Min), from.ToCamera(to, box2.Max));
     }
 }

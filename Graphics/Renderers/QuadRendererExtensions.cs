@@ -3,6 +3,7 @@ using BrewLib.Util;
 using OpenTK;
 using OpenTK.Graphics;
 using System;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Graphics.Renderers
 {
@@ -96,10 +97,10 @@ namespace BrewLib.Graphics.Renderers
             var textureUvBounds = texture.UvBounds;
             var textureUvRatio = texture.UvRatio;
 
-            var textureU0 = textureUvBounds.Left + textureX0 * textureUvRatio.X;
-            var textureV0 = textureUvBounds.Top + textureY0 * textureUvRatio.Y;
-            var textureU1 = textureUvBounds.Left + textureX1 * textureUvRatio.X;
-            var textureV1 = textureUvBounds.Top + textureY1 * textureUvRatio.Y;
+            var textureU0 = textureUvBounds.Min.X + textureX0 * textureUvRatio.X;
+            var textureV0 = textureUvBounds.Min.Y + textureY0 * textureUvRatio.Y;
+            var textureU1 = textureUvBounds.Min.X + textureX1 * textureUvRatio.X;
+            var textureV1 = textureUvBounds.Min.Y + textureY1 * textureUvRatio.Y;
 
             float u0, v0, u1, v1;
             if (flipX)
@@ -143,10 +144,10 @@ namespace BrewLib.Graphics.Renderers
         public static void DrawArc(this QuadRenderer renderer, Vector2 center, float innerRadius, float outerRadius, float startAngle, float angleLength, Texture2dRegion texture, Color4 innerColor, Color4 outerColor, float precision = 1)
         {
             texture = texture ?? DrawState.WhitePixel;
-            var uMin = texture.UvBounds.Left;
-            var uMax = texture.UvBounds.Right;
-            var vMin = texture.UvBounds.Top;
-            var vMax = texture.UvBounds.Bottom;
+            var uMin = texture.UvBounds.Min.X;
+            var uMax = texture.UvBounds.Max.X;
+            var vMin = texture.UvBounds.Min.Y;
+            var vMax = texture.UvBounds.Max.Y;
 
             var absAngleLength = Math.Abs(angleLength);
             var circumference = absAngleLength * outerRadius;

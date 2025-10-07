@@ -11,6 +11,9 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using OpenTK.Mathematics;
+using OpenTK.Windowing.Common;
+using OpenTK.Windowing.GraphicsLibraryFramework;
 
 namespace BrewLib.UserInterface
 {
@@ -191,7 +194,7 @@ namespace BrewLib.UserInterface
             // Attempt to show the tooltip on top of its target
 
             var targetBounds = tooltip.AnchorTarget.Bounds;
-            var topSpace = targetBounds.Top - rootBounds.Top;
+            var topSpace = targetBounds.Min.Y - rootBounds.Min.Y;
             tooltip.Offset = Vector2.Zero;
             tooltip.AnchorFrom = BoxAlignment.Bottom;
             tooltip.AnchorTo = BoxAlignment.Top;
@@ -200,9 +203,9 @@ namespace BrewLib.UserInterface
             // Only put it on the bottom if it doesn't fit on top
 
             var bounds = tooltip.Bounds;
-            if (bounds.Top < rootBounds.Top + 16)
+            if (bounds.Min.Y < rootBounds.Min.Y + 16)
             {
-                var bottomSpace = rootBounds.Bottom - targetBounds.Bottom;
+                var bottomSpace = rootBounds.Max.Y - targetBounds.Max.Y;
                 if (bottomSpace > topSpace)
                 {
                     tooltip.AnchorFrom = BoxAlignment.Top;
@@ -215,10 +218,10 @@ namespace BrewLib.UserInterface
             // Adjust its position
 
             var offsetX = 0f;
-            if (bounds.Right > rootBounds.Right - 16)
-                offsetX = rootBounds.Right - 16 - bounds.Right;
-            else if (bounds.Left < rootBounds.Left + 16)
-                offsetX = rootBounds.Left + 16 - bounds.Left;
+            if (bounds.Max.X > rootBounds.Max.X - 16)
+                offsetX = rootBounds.Max.X - 16 - bounds.Max.X;
+            else if (bounds.Min.X < rootBounds.Min.X + 16)
+                offsetX = rootBounds.Min.X + 16 - bounds.Min.X;
             tooltip.Offset = new Vector2(offsetX, 0);
 
             tooltip.Displayed = true;
@@ -395,7 +398,6 @@ namespace BrewLib.UserInterface
         public bool OnMouseWheel(MouseWheelEventArgs e) => fire((w, evt) => w.NotifyMouseWheel(evt, e), HoveredWidget ?? rootContainer).Handled;
         public bool OnKeyDown(KeyboardKeyEventArgs e) => fire((w, evt) => w.NotifyKeyDown(evt, e), keyboardFocus ?? HoveredWidget ?? rootContainer).Handled;
         public bool OnKeyUp(KeyboardKeyEventArgs e) => fire((w, evt) => w.NotifyKeyUp(evt, e), keyboardFocus ?? HoveredWidget ?? rootContainer).Handled;
-        public bool OnKeyPress(KeyPressEventArgs e) => fire((w, evt) => w.NotifyKeyPress(evt, e), keyboardFocus ?? HoveredWidget ?? rootContainer).Handled;
 
         private void changeHoveredWidget(Widget widget)
         {

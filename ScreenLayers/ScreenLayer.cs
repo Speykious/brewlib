@@ -2,6 +2,8 @@
 using BrewLib.Input;
 using OpenTK.Input;
 using System;
+using OpenTK.Windowing.Common;
+using OpenTK.Windowing.GraphicsLibraryFramework;
 
 namespace BrewLib.ScreenLayers
 {
@@ -140,7 +142,7 @@ namespace BrewLib.ScreenLayers
 
         public override bool OnKeyDown(KeyboardKeyEventArgs e)
         {
-            if (e.Key == Key.Escape)
+            if (e.Key == Keys.Escape)
             {
                 Close();
                 return true;

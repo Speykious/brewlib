@@ -2,6 +2,7 @@
 using OpenTK.Graphics;
 using System;
 using System.Drawing;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Graphics.Textures
 {

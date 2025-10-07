@@ -1,13 +1,19 @@
-﻿using OpenTK;
-using OpenTK.Input;
-using System;
+﻿using System;
+using OpenTK.Mathematics;
+using OpenTK.Windowing.Desktop;
+using OpenTK.Windowing.GraphicsLibraryFramework;
+
+using Key = OpenTK.Windowing.GraphicsLibraryFramework.Keys;
 
 namespace BrewLib.Input
 {
     public class GamepadManager
     {
+        private GameWindow window;
+
         private int gamepadIndex;
-        private GamePadState state;
+        private GamepadState state;
+        private bool gamepadIsConnected;
         private KeyboardState? keyboardState;
         private Vector2 thumb;
         private Vector2 thumbAlt;
@@ -17,15 +23,18 @@ namespace BrewLib.Input
         private GamepadButton pressedButtons;
 
         public int PlayerIndex => gamepadIndex;
-        public bool Connected => state.IsConnected;
         public float TriggerLeft => triggerLeft;
         public float TriggerRight => triggerRight;
         public Vector2 Thumb => thumb;
         public Vector2 ThumbAlt => thumbAlt;
 
         public bool IsDown(GamepadButton button) => (pressedButtons & button) != 0;
-        public bool IsPressed(GamepadButton button) => (previousPressedButtons & button) == 0 && (pressedButtons & button) != 0;
-        public bool IsReleased(GamepadButton button) => (previousPressedButtons & button) != 0 && (pressedButtons & button) == 0;
+
+        public bool IsPressed(GamepadButton button) =>
+            (previousPressedButtons & button) == 0 && (pressedButtons & button) != 0;
+
+        public bool IsReleased(GamepadButton button) =>
+            (previousPressedButtons & button) != 0 && (pressedButtons & button) == 0;
 
         public event EventHandler<GamepadEventArgs> OnConnected;
         public event EventHandler<GamepadButtonEventArgs> OnButtonDown;
@@ -36,52 +45,92 @@ namespace BrewLib.Input
         public float AxisInnerDeadzone = 0.3f;
         public float AxisOuterDeadzone = 0.1f;
 
-        public GamepadManager(int gamepadIndex)
+        private const int GLFW_GAMEPAD_BUTTON_A = 0;
+        private const int GLFW_GAMEPAD_BUTTON_B = 1;
+        private const int GLFW_GAMEPAD_BUTTON_X = 2;
+        private const int GLFW_GAMEPAD_BUTTON_Y = 3;
+        private const int GLFW_GAMEPAD_BUTTON_LEFT_BUMPER = 4;
+        private const int GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER = 5;
+        private const int GLFW_GAMEPAD_BUTTON_BACK = 6;
+        private const int GLFW_GAMEPAD_BUTTON_START = 7;
+        private const int GLFW_GAMEPAD_BUTTON_GUIDE = 8;
+        private const int GLFW_GAMEPAD_BUTTON_LEFT_THUMB = 9;
+        private const int GLFW_GAMEPAD_BUTTON_RIGHT_THUMB = 10;
+        private const int GLFW_GAMEPAD_BUTTON_DPAD_UP = 11;
+        private const int GLFW_GAMEPAD_BUTTON_DPAD_RIGHT = 12;
+        private const int GLFW_GAMEPAD_BUTTON_DPAD_DOWN = 13;
+        private const int GLFW_GAMEPAD_BUTTON_DPAD_LEFT = 14;
+        
+        private const int GLFW_GAMEPAD_AXIS_LEFT_X = 0;
+        private const int GLFW_GAMEPAD_AXIS_LEFT_Y = 1;
+        private const int GLFW_GAMEPAD_AXIS_RIGHT_X = 2;
+        private const int GLFW_GAMEPAD_AXIS_RIGHT_Y = 3;
+        private const int GLFW_GAMEPAD_AXIS_LEFT_TRIGGER = 4;
+        private const int GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER = 5;
+
+        private const byte GLFW_GAMEPAD_BUTTON_STATE_RELEASED = 0;
+        private const byte GLFW_GAMEPAD_BUTTON_STATE_PRESSED = 1;
+
+        public GamepadManager(GameWindow window, int gamepadIndex)
         {
+            this.window = window;
             this.gamepadIndex = gamepadIndex;
-            state = GamePad.GetState(gamepadIndex);
+
+            gamepadIsConnected = GLFW.GetGamepadState(gamepadIndex, out state);
         }
 
         public void Update()
         {
-            var wasConnected = state.IsConnected;
+            var wasConnected = gamepadIsConnected;
             previousPressedButtons = pressedButtons;
 
-            state = GamePad.GetState(gamepadIndex);
-            keyboardState = gamepadIndex == 0 && !state.IsConnected ? Keyboard.GetState() : (KeyboardState?)null;
+            gamepadIsConnected = GLFW.GetGamepadState(gamepadIndex, out state);
+
+            keyboardState = gamepadIndex == 0 && !gamepadIsConnected ? window.KeyboardState : (KeyboardState?)null;
             pressedButtons = 0;
 
-            var buttonsState = state.Buttons;
-            var dPadState = state.DPad;
+            unsafe
+            {
+                Vector2 thumbStickLeft = new Vector2(state.Axes[GLFW_GAMEPAD_AXIS_LEFT_X], state.Axes[GLFW_GAMEPAD_AXIS_LEFT_Y]);
+                Vector2 thumbStickRight = new Vector2(state.Axes[GLFW_GAMEPAD_AXIS_RIGHT_X], state.Axes[GLFW_GAMEPAD_AXIS_RIGHT_Y]);
+                float thumbTriggerLeft = state.Axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER];
+                float thumbTriggerRight = state.Axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER];
 
-            thumb = applyAxisFilters(state.ThumbSticks.Left);
-            thumbAlt = applyAxisFilters(state.ThumbSticks.Right);
-            triggerLeft = applyTriggerFilters(state.Triggers.Left);
-            triggerRight = applyTriggerFilters(state.Triggers.Right);
+                thumb = applyAxisFilters(thumbStickLeft);
+                thumbAlt = applyAxisFilters(thumbStickRight);
+                triggerLeft = applyTriggerFilters(thumbTriggerLeft);
+                triggerRight = applyTriggerFilters(thumbTriggerRight);
 
-            updateButton(dPadState.Left, GamepadButton.DPadLeft, Key.F);
-            updateButton(dPadState.Up, GamepadButton.DPadUp, Key.T);
-            updateButton(dPadState.Right, GamepadButton.DPadRight, Key.H);
-            updateButton(dPadState.Down, GamepadButton.DPadDown, Key.G);
-            updateAxis(thumb.X, GamepadButton.ThumbLeft, GamepadButton.ThumbRight, Key.A, Key.D);
-            updateAxis(thumb.Y, GamepadButton.ThumbDown, GamepadButton.ThumbUp, Key.S, Key.W);
-            updateAxis(thumbAlt.X, GamepadButton.ThumbAltLeft, GamepadButton.ThumbAltRight, Key.Left, Key.Right);
-            updateAxis(thumbAlt.Y, GamepadButton.ThumbAltDown, GamepadButton.ThumbAltUp, Key.Down, Key.Up);
-            updateButton(buttonsState.A, GamepadButton.A, Key.J);
-            updateButton(buttonsState.B, GamepadButton.B, Key.K);
-            updateButton(buttonsState.X, GamepadButton.X, Key.U);
-            updateButton(buttonsState.Y, GamepadButton.Y, Key.I);
-            updateButton(buttonsState.LeftShoulder, GamepadButton.LeftShoulder, Key.O);
-            updateButton(buttonsState.RightShoulder, GamepadButton.RightShoulder, Key.L);
-            updateTrigger(triggerLeft, GamepadButton.LeftTrigger, Key.P);
-            updateTrigger(triggerRight, GamepadButton.RightTrigger, Key.Semicolon);
-            updateButton(buttonsState.LeftStick, GamepadButton.Thumb, Key.Q);
-            updateButton(buttonsState.RightStick, GamepadButton.ThumbAlt, Key.E);
-            updateButton(buttonsState.Start, GamepadButton.Start, Key.Enter);
-            updateButton(buttonsState.Back, GamepadButton.Select, Key.Escape);
-            updateButton(buttonsState.BigButton, GamepadButton.Home, Key.BackSpace);
+                updateAxis(thumb.X, GamepadButton.ThumbLeft, GamepadButton.ThumbRight, Key.A, Key.D);
+                updateAxis(thumb.Y, GamepadButton.ThumbDown, GamepadButton.ThumbUp, Key.S, Key.W);
+                updateAxis(thumbAlt.X, GamepadButton.ThumbAltLeft, GamepadButton.ThumbAltRight, Key.Left,
+                    Key.Right);
+                updateAxis(thumbAlt.Y, GamepadButton.ThumbAltDown, GamepadButton.ThumbAltUp, Key.Down, Key.Up);
 
-            if (!state.IsConnected)
+                fixed (byte* buttonsState = state.Buttons)
+                {
+                    updateButton(GLFW_GAMEPAD_BUTTON_A, GamepadButton.A, Key.J);
+                    updateButton(GLFW_GAMEPAD_BUTTON_B, GamepadButton.B, Key.K);
+                    updateButton(GLFW_GAMEPAD_BUTTON_X, GamepadButton.X, Key.U);
+                    updateButton(GLFW_GAMEPAD_BUTTON_Y, GamepadButton.Y, Key.I);
+                    updateButton(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER, GamepadButton.LeftShoulder, Key.O);
+                    updateButton(GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER, GamepadButton.RightShoulder, Key.L);
+                    updateTrigger(triggerLeft, GamepadButton.LeftTrigger, Key.P);
+                    updateTrigger(triggerRight, GamepadButton.RightTrigger, Key.Semicolon);
+                    updateButton(GLFW_GAMEPAD_BUTTON_LEFT_THUMB, GamepadButton.Thumb, Key.Q);
+                    updateButton(GLFW_GAMEPAD_BUTTON_RIGHT_THUMB, GamepadButton.ThumbAlt, Key.E);
+                    updateButton(GLFW_GAMEPAD_BUTTON_BACK, GamepadButton.Select, Key.Escape);
+                    updateButton(GLFW_GAMEPAD_BUTTON_START, GamepadButton.Start, Key.Enter);
+                    updateButton(GLFW_GAMEPAD_BUTTON_GUIDE, GamepadButton.Home, Key.Backspace);
+                    updateButton(GLFW_GAMEPAD_BUTTON_DPAD_UP, GamepadButton.DPadUp, Key.T);
+                    updateButton(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT, GamepadButton.DPadRight, Key.H);
+                    updateButton(GLFW_GAMEPAD_BUTTON_DPAD_DOWN, GamepadButton.DPadDown, Key.G);
+                    updateButton(GLFW_GAMEPAD_BUTTON_DPAD_LEFT, GamepadButton.DPadLeft, Key.F);
+
+                }
+            }
+
+            if (!gamepadIsConnected)
             {
                 if (IsDown(GamepadButton.ThumbLeft)) thumb.X -= 1;
                 if (IsDown(GamepadButton.ThumbRight)) thumb.X += 1;
@@ -101,7 +150,7 @@ namespace BrewLib.Input
                 triggerRight = IsDown(GamepadButton.RightTrigger) ? 1 : 0;
             }
 
-            if (wasConnected != state.IsConnected)
+            if (wasConnected != gamepadIsConnected)
                 OnConnected?.Invoke(this, new GamepadEventArgs(this));
 
             var changedButtons = pressedButtons ^ previousPressedButtons;
@@ -116,20 +165,21 @@ namespace BrewLib.Input
             }
         }
 
-        private void updateButton(ButtonState state, GamepadButton button, Key key)
+        private void updateButton(byte buttonState, GamepadButton button, Key key)
         {
-            if (state == ButtonState.Pressed || isKeyDown(key)) pressedButtons |= button;
+            if (buttonState == GLFW_GAMEPAD_BUTTON_STATE_PRESSED || isKeyDown(key)) pressedButtons |= button;
         }
 
-        private void updateTrigger(float state, GamepadButton button, Key key)
+        private void updateTrigger(float triggerState, GamepadButton button, Key key)
         {
-            if (state > 0.5f || isKeyDown(key)) pressedButtons |= button;
+            if (triggerState > 0.5f || isKeyDown(key)) pressedButtons |= button;
         }
 
-        private void updateAxis(float state, GamepadButton negativeButton, GamepadButton positiveButton, Key negativeKey, Key positiveKey)
+        private void updateAxis(float axisState, GamepadButton negativeButton, GamepadButton positiveButton,
+            Key negativeKey, Key positiveKey)
         {
-            if (state > 0.5f || isKeyDown(positiveKey)) pressedButtons |= positiveButton;
-            if (state < -0.5f || isKeyDown(negativeKey)) pressedButtons |= negativeButton;
+            if (axisState > 0.5f || isKeyDown(positiveKey)) pressedButtons |= positiveButton;
+            if (axisState < -0.5f || isKeyDown(negativeKey)) pressedButtons |= negativeButton;
         }
 
         private float applyTriggerFilters(float value)
@@ -150,13 +200,14 @@ namespace BrewLib.Input
             return value * scale;
         }
 
-        private bool isKeyDown(Key key)
+        private bool isKeyDown(Keys key)
             => keyboardState?.IsKeyDown(key) ?? false;
     }
 
     public class GamepadEventArgs : EventArgs
     {
         public GamepadManager Manager { get; private set; }
+
         public GamepadEventArgs(GamepadManager manager)
         {
             Manager = manager;
@@ -166,10 +217,12 @@ namespace BrewLib.Input
     public class GamepadButtonEventArgs : GamepadEventArgs
     {
         public GamepadButton Button { get; private set; }
+
         public GamepadButtonEventArgs(GamepadManager manager, GamepadButton button) : base(manager)
         {
             Button = button;
         }
+
         public override string ToString() => Button.ToString();
     }
 

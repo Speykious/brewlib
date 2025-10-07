@@ -1,6 +1,7 @@
 ﻿using ManagedBass;
 using OpenTK;
 using System;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Audio
 {

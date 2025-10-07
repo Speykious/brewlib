@@ -4,6 +4,7 @@ using OpenTK.Graphics.OpenGL;
 using System;
 using System.Diagnostics;
 using System.Drawing;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Graphics.RenderTargets
 {

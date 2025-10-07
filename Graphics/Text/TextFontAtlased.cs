@@ -3,6 +3,7 @@ using BrewLib.Util;
 using OpenTK;
 using System.Collections.Generic;
 using System.Drawing;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Graphics.Text
 {

@@ -1,13 +1,11 @@
 ﻿using BrewLib.Data;
 using BrewLib.Util;
-using OpenTK;
-using OpenTK.Graphics;
 using OpenTK.Graphics.OpenGL;
 using System;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Imaging;
 using System.IO;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Graphics.Textures
 {

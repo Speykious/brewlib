@@ -1,6 +1,7 @@
 ﻿using BrewLib.Graphics.Textures;
 using OpenTK;
 using System;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Graphics.Renderers
 {

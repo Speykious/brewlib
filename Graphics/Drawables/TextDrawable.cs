@@ -6,6 +6,7 @@ using OpenTK;
 using OpenTK.Graphics;
 using System;
 using System.Drawing;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Graphics.Drawables
 {
@@ -30,6 +31,7 @@ namespace BrewLib.Graphics.Drawables
         }
 
         private string text = string.Empty;
+
         public string Text
         {
             get { return text; }
@@ -41,9 +43,14 @@ namespace BrewLib.Graphics.Drawables
             }
         }
 
-        public IconFont Icon { get { return text.Length == 1 ? (IconFont)text[0] : 0; } set { Text = ((char)value).ToString(); } }
+        public IconFont Icon
+        {
+            get { return text.Length == 1 ? (IconFont)text[0] : 0; }
+            set { Text = ((char)value).ToString(); }
+        }
 
         private string fontName = "Tahoma";
+
         public string FontName
         {
             get { return fontName; }
@@ -56,6 +63,7 @@ namespace BrewLib.Graphics.Drawables
         }
 
         private float fontSize = 12;
+
         public float FontSize
         {
             get { return fontSize; }
@@ -68,6 +76,7 @@ namespace BrewLib.Graphics.Drawables
         }
 
         private Vector2 maxSize;
+
         public Vector2 MaxSize
         {
             get { return maxSize; }
@@ -80,6 +89,7 @@ namespace BrewLib.Graphics.Drawables
         }
 
         private float scaling = 1;
+
         public float Scaling
         {
             get { return scaling; }
@@ -92,6 +102,7 @@ namespace BrewLib.Graphics.Drawables
         }
 
         private BoxAlignment alignment = BoxAlignment.TopLeft;
+
         public BoxAlignment Alignment
         {
             get { return alignment; }
@@ -104,6 +115,7 @@ namespace BrewLib.Graphics.Drawables
         }
 
         private StringTrimming trimming = StringTrimming.None;
+
         public StringTrimming Trimming
         {
             get { return trimming; }
@@ -127,26 +139,28 @@ namespace BrewLib.Graphics.Drawables
 
             var renderer = DrawState.Prepare(drawContext.Get<QuadRenderer>(), camera, RenderStates);
 
-            var clipRegion = DrawState.GetClipRegion(camera) ?? 
-                Box2.FromDimensions(
-                    new Vector2(camera.ExtendedViewport.Left, camera.ExtendedViewport.Top) + camera.Position.Xy, 
-                    new Vector2(camera.ExtendedViewport.Width, camera.ExtendedViewport.Height));
+            var clipPosX = camera.ExtendedViewport.Left + camera.Position.X;
+            var clipPosY = camera.ExtendedViewport.Top + camera.Position.Y;
+
+            var clipRegion = DrawState.GetClipRegion(camera) ??
+                             new Box2(clipPosX, clipPosY, clipPosX + camera.ExtendedViewport.Width,
+                                 clipPosY + camera.ExtendedViewport.Height);
 
             foreach (var layoutGlyph in textLayout.VisibleGlyphs)
             {
                 var glyph = layoutGlyph.Glyph;
                 var position = layoutGlyph.Position;
 
-                var y = bounds.Top + position.Y * inverseScaling;
+                var y = bounds.Min.Y + position.Y * inverseScaling;
                 var height = glyph.Height * inverseScaling;
 
-                if (y > clipRegion.Bottom)// || y - height > bounds.Bottom)
+                if (y > clipRegion.Max.Y) // || y - height > bounds.Bottom)
                     break;
 
-                if (y + height < clipRegion.Top)// || y < bounds.Top)
+                if (y + height < clipRegion.Min.Y) // || y < bounds.Top)
                     continue;
 
-                var x = bounds.Left + position.X * inverseScaling;
+                var x = bounds.Min.X + position.X * inverseScaling;
                 var width = glyph.Width * inverseScaling;
 
                 renderer.Draw(glyph.Texture, x, y, 0, 0, inverseScaling, inverseScaling, 0, color);
@@ -162,7 +176,8 @@ namespace BrewLib.Graphics.Drawables
             var glyph = layoutGlyph.Glyph;
             var position = layoutGlyph.Position * inverseScaling;
 
-            return new Box2(position.X, position.Y, position.X + glyph.Width * inverseScaling, position.Y + glyph.Height * inverseScaling);
+            return new Box2(position.X, position.Y, position.X + glyph.Width * inverseScaling,
+                position.Y + glyph.Height * inverseScaling);
         }
 
         public int GetCharacterIndexAt(Vector2 position)
@@ -176,7 +191,8 @@ namespace BrewLib.Graphics.Drawables
             validate();
             var inverseScaling = 1 / scaling;
             textLayout.ForTextBounds(startIndex, endIndex, bounds =>
-                action(new Box2(bounds.Left * inverseScaling, bounds.Top * inverseScaling, bounds.Right * inverseScaling, bounds.Bottom * inverseScaling)));
+                action(new Box2(bounds.Min.X * inverseScaling, bounds.Min.Y * inverseScaling,
+                    bounds.Max.X * inverseScaling, bounds.Max.Y * inverseScaling)));
         }
 
         public int GetCharacterIndexAbove(int index)
@@ -221,6 +237,7 @@ namespace BrewLib.Graphics.Drawables
             {
                 font?.Dispose();
             }
+
             font = null;
         }
 

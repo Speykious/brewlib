@@ -9,6 +9,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text;
+using OpenTK.Mathematics;
+using OpenTK.Windowing.Common;
 
 namespace BrewLib.UserInterface
 {
@@ -546,9 +548,6 @@ namespace BrewLib.UserInterface
 
         public event HandleableWidgetEventHandler<KeyboardKeyEventArgs> OnKeyUp;
         public bool NotifyKeyUp(WidgetEvent evt, KeyboardKeyEventArgs e) => Raise(OnKeyUp, evt, e);
-
-        public event HandleableWidgetEventHandler<KeyPressEventArgs> OnKeyPress;
-        public bool NotifyKeyPress(WidgetEvent evt, KeyPressEventArgs e) => Raise(OnKeyPress, evt, e);
 
         public event WidgetEventHandler<WidgetHoveredEventArgs> OnHovered;
         public event WidgetEventHandler<WidgetHoveredEventArgs> OnHoveredWidgetChange;

@@ -1,6 +1,7 @@
 ﻿using OpenTK;
 using OpenTK.Graphics;
 using System;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Graphics.Renderers
 {
@@ -45,7 +46,7 @@ namespace BrewLib.Graphics.Renderers
         }
 
         public static void DrawSquare(this LineRenderer line, Box2 box, Color4 color)
-            => line.DrawSquare(new Vector3(box.Left, box.Top, 0), new Vector3(box.Right, box.Bottom, 0), color);
+            => line.DrawSquare(new Vector3(box.Min.X, box.Min.Y, 0), new Vector3(box.Max.X, box.Max.Y, 0), color);
 
         public static void DrawSquare(this LineRenderer line, Vector3 at, Vector2 size, Color4 color)
             => line.DrawSquare(new Vector3(at.X - size.X * 0.5f, at.Y - size.Y * 0.5f, at.Z), new Vector3(at.X + size.X * 0.5f, at.Y + size.Y * 0.5f, at.Z), color);

@@ -13,6 +13,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
+using OpenTK.Mathematics;
 
 namespace BrewLib.Graphics
 {
@@ -367,10 +368,10 @@ namespace BrewLib.Graphics
         {
             var screenBounds = camera.ToScreen(bounds);
             var clipRectangle = new Rectangle(
-                (int)Math.Round(screenBounds.Left),
-                viewport.Height - (int)Math.Round(screenBounds.Top + screenBounds.Height),
-                (int)Math.Round(screenBounds.Width),
-                (int)Math.Round(screenBounds.Height));
+                (int)Math.Round(screenBounds.Min.X),
+                viewport.Height - (int)Math.Round(screenBounds.Max.Y),
+                (int)Math.Round(screenBounds.Size.X),
+                (int)Math.Round(screenBounds.Size.Y));
             return Clip(clipRectangle);
         }
 
@@ -381,8 +382,8 @@ namespace BrewLib.Graphics
 
             var bounds = camera.FromScreen(new Box2(clipRegion.Value.Left, clipRegion.Value.Top, clipRegion.Value.Right, clipRegion.Value.Bottom));
             var clipRectangle = new Box2(
-                bounds.Left, camera.ExtendedViewport.Height - bounds.Bottom,
-                bounds.Right, camera.ExtendedViewport.Height - bounds.Top
+                bounds.Min.X, camera.ExtendedViewport.Height - bounds.Max.Y,
+                bounds.Max.X, camera.ExtendedViewport.Height - bounds.Min.Y
             );
             return clipRectangle;
         }
