@@ -23,7 +23,7 @@ namespace BrewLib.Graphics.Textures
         }
         public TexturingModes TexturingMode => TexturingModes.Texturing2d;
 
-        public Texture2d(int textureId, int width, int height, string description) : base(null, Box2.FromTLRB(0, 0, width, height), description)
+        public Texture2d(int textureId, int width, int height, string description) : base(null, new Box2(0, 0, width, height), description)
         {
             this.textureId = textureId;
         }
