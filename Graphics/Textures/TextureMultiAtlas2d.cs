@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
 
 namespace BrewLib.Graphics.Textures
 {
@@ -29,11 +31,11 @@ namespace BrewLib.Graphics.Textures
         /// <summary>
         /// Adds a bitmap to the atlas and returns the new region
         /// </summary>
-        public Texture2dRegion AddRegion(Bitmap bitmap, string description)
+        public Texture2dRegion AddRegion(Image<Rgba32> bitmap, string description)
         {
             if (bitmap.Width > width || bitmap.Height > height)
             {
-                Trace.WriteLine($"Bitmap \"{description}\" doesn't fit in this atlas");
+                Trace.WriteLine($"Image<Rgba32> \"{description}\" doesn't fit in this atlas");
 
                 var texture = Texture2d.Load(bitmap, description, textureOptions);
                 (oversizeTextures ?? (oversizeTextures = new List<Texture2d>())).Add(texture);

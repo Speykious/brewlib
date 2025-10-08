@@ -2,6 +2,8 @@
 using System;
 using System.Drawing;
 using OpenTK.Mathematics;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
 
 namespace BrewLib.Graphics.Textures
 {
@@ -30,7 +32,7 @@ namespace BrewLib.Graphics.Textures
             this.description = description;
         }
 
-        public virtual void Update(Bitmap bitmap, int x, int y, TextureOptions textureOptions)
+        public virtual void Update(Image<Rgba32> bitmap, int x, int y, TextureOptions textureOptions)
         {
             if (texture == null)
                 throw new InvalidOperationException();

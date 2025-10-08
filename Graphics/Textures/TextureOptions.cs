@@ -4,8 +4,9 @@ using OpenTK.Graphics.OpenGL;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Drawing;
 using System.IO;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
 using Tiny;
 using Tiny.Formats.Json;
 
@@ -39,7 +40,7 @@ namespace BrewLib.Graphics.Textures
             DrawState.CheckError("applying texture parameters");
         }
 
-        public void WithBitmap(Bitmap bitmap, Action<Bitmap> action)
+        public void WithBitmap(Image<Rgba32> bitmap, Action<Image<Rgba32>> action)
         {
             if (PreMultiply)
             {

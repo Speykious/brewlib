@@ -5,12 +5,16 @@ using OpenTK;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
 using OpenTK.Mathematics;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
+using Color = System.Drawing.Color;
+using RectangleF = System.Drawing.RectangleF;
+using SizeF = System.Drawing.SizeF;
 
 namespace BrewLib.Graphics.Text
 {
@@ -33,7 +37,7 @@ namespace BrewLib.Graphics.Text
             this.resourceContainer = resourceContainer;
         }
 
-        public Bitmap CreateBitmap(string text, string fontName, float fontSize, Vector2 maxSize, Vector2 padding, BoxAlignment alignment, StringTrimming trimming, out Vector2 textureSize, bool measureOnly)
+        public Image<Rgba32> CreateBitmap(string text, string fontName, float fontSize, Vector2 maxSize, Vector2 padding, BoxAlignment alignment, StringTrimming trimming, out Vector2 textureSize, bool measureOnly)
         {
             if (string.IsNullOrEmpty(text)) text = " ";
 
@@ -75,7 +79,7 @@ namespace BrewLib.Graphics.Text
                 textureSize = new Vector2(width, height);
                 if (measureOnly) return null;
 
-                var bitmap = new Bitmap(width, height, PixelFormat.Format32bppArgb);
+                var bitmap = new Image<Rgba32>(width, height, PixelFormat.Format32bppArgb);
                 try
                 {
                     using (System.Drawing.Graphics textGraphics = System.Drawing.Graphics.FromImage(bitmap))

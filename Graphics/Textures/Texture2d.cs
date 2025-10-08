@@ -3,9 +3,12 @@ using BrewLib.Util;
 using OpenTK.Graphics.OpenGL;
 using System;
 using System.Diagnostics;
-using System.Drawing;
 using System.IO;
+using System.Runtime.CompilerServices;
 using OpenTK.Mathematics;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
+using Rectangle = System.Drawing.Rectangle;
 
 namespace BrewLib.Graphics.Textures
 {
@@ -28,7 +31,7 @@ namespace BrewLib.Graphics.Textures
             this.textureId = textureId;
         }
 
-        public override void Update(Bitmap bitmap, int x, int y, TextureOptions textureOptions)
+        public override void Update(Image<Rgba32> bitmap, int x, int y, TextureOptions textureOptions)
         {
             if (bitmap.Width < 1 || bitmap.Height < 1)
                 throw new InvalidOperationException($"Invalid bitmap size: {bitmap.Width}x{bitmap.Height}");
@@ -41,10 +44,15 @@ namespace BrewLib.Graphics.Textures
             textureOptions = textureOptions ?? TextureOptions.Default;
             textureOptions.WithBitmap(bitmap, b =>
             {
-                var bitmapData = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-                GL.TexSubImage2D(TextureTarget.Texture2D, 0, x, y, bitmapData.Width, bitmapData.Height, OpenTK.Graphics.OpenGL.PixelFormat.Bgra, PixelType.UnsignedByte, bitmapData.Scan0);
+                // We're gonna copy the image buffer here because ImageSharp makes it deliberately difficult to get a handle to the underlying pixel data:
+                // https://docs.sixlabors.com/articles/imagesharp/pixelbuffers.html#ok-nice-but-how-do-you-get-a-single-pointer-or-span-to-the-underlying-pixel-buffer
+                // If performance is critical in this part, we can replace it with some other code that uses what they mention in their Memory Management page.
+
+                Rgba32[] bitmapData = new Rgba32[b.Width * b.Height];
+                b.CopyPixelDataTo(bitmapData);
+                
+                GL.TexSubImage2D(TextureTarget.Texture2D, 0, x, y, b.Width, b.Height, OpenTK.Graphics.OpenGL.PixelFormat.Rgba, PixelType.UnsignedByte, bitmapData);
                 GL.Finish();
-                b.UnlockBits(bitmapData);
             });
 
             DrawState.CheckError("updating texture");
@@ -72,12 +80,12 @@ namespace BrewLib.Graphics.Textures
 
         #endregion
 
-        public static Bitmap LoadBitmap(string filename, ResourceContainer resourceContainer = null)
+        public static Image<Rgba32> LoadBitmap(string filename, ResourceContainer resourceContainer = null)
         {
             try
             {
                 if (File.Exists(filename))
-                    return (Bitmap)Image.FromFile(filename, false);
+                    return (Image<Rgba32>)Image.Load<Rgba32>(filename);
             }
             catch (OutOfMemoryException)
             {
@@ -94,7 +102,9 @@ namespace BrewLib.Graphics.Textures
                     Trace.WriteLine($"Texture not found: {filename}");
                     return null;
                 }
-                return (Bitmap)Image.FromStream(stream, false);
+
+                ;
+                return (Image<Rgba32>)Image.Load<Rgba32>(stream);
             }
         }
 
@@ -146,7 +156,7 @@ namespace BrewLib.Graphics.Textures
             return new Texture2d(textureId, width, height, description);
         }
 
-        public static Texture2d Load(Bitmap bitmap, string description, TextureOptions textureOptions = null)
+        public static Texture2d Load(Image<Rgba32> bitmap, string description, TextureOptions textureOptions = null)
         {
             if (bitmap == null) throw new ArgumentNullException(nameof(bitmap));
 
@@ -163,12 +173,14 @@ namespace BrewLib.Graphics.Textures
 
                 textureOptions.WithBitmap(bitmap, b =>
                 {
-                    var bitmapData = b.LockBits(new Rectangle(0, 0, textureWidth, textureHeight), ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-                    GL.TexImage2D(TextureTarget.Texture2D, 0, sRgb ? PixelInternalFormat.SrgbAlpha : PixelInternalFormat.Rgba, bitmapData.Width, bitmapData.Height, 0, OpenTK.Graphics.OpenGL.PixelFormat.Bgra, PixelType.UnsignedByte, bitmapData.Scan0);
+                    
+                    Rgba32[] bitmapData = new Rgba32[b.Width * b.Height];
+                    b.CopyPixelDataTo(bitmapData);
+
+                    GL.TexImage2D(TextureTarget.Texture2D, 0, sRgb ? PixelInternalFormat.SrgbAlpha : PixelInternalFormat.Rgba, b.Width, b.Height, 0, OpenTK.Graphics.OpenGL.PixelFormat.Rgba, PixelType.UnsignedByte, bitmapData);
                     if (textureOptions.GenerateMipmaps)
                         GL.GenerateMipmap(GenerateMipmapTarget.Texture2D);
                     GL.Finish();
-                    b.UnlockBits(bitmapData);
                 });
 
                 DrawState.CheckError("specifying texture");

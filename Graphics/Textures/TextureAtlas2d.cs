@@ -3,6 +3,8 @@ using OpenTK.Graphics;
 using System;
 using System.Drawing;
 using OpenTK.Mathematics;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
 
 namespace BrewLib.Graphics.Textures
 {
@@ -28,7 +30,7 @@ namespace BrewLib.Graphics.Textures
         /// <summary>
         /// Adds a bitmap to the atlas, return the new region or null if there isn't enough space
         /// </summary>
-        public Texture2dRegion AddRegion(Bitmap bitmap, string description)
+        public Texture2dRegion AddRegion(Image<Rgba32> bitmap, string description)
         {
             if (currentY + bitmap.Height > texture.Height) return null;
             if (currentX + bitmap.Width > texture.Width)

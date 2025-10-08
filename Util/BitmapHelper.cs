@@ -1,16 +1,20 @@
 ﻿using System;
-using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Drawing.Imaging;
+using System.Runtime.CompilerServices;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
+using Color = System.Drawing.Color;
+using Rectangle = System.Drawing.Rectangle;
 
 namespace Brewlib.Util
 {
     public static class BitmapHelper
     {
-        public static PinnedBitmap Blur(Bitmap source, int radius, double power)
+        public static PinnedBitmap Blur(Image<Rgba32> source, int radius, double power)
             => Convolute(source, CalculateGaussianKernel(radius, power));
 
-        public static PinnedBitmap Premultiply(Bitmap source)
+        public static PinnedBitmap Premultiply(Image<Rgba32> source)
         {
             var result = PinnedBitmap.FromBitmap(source);
 
@@ -19,17 +23,17 @@ namespace Brewlib.Util
             {
                 var color = result.Data[index];
 
-                var alpha = ((color >> 24) & 0x000000FF);
-                var red = ((color >> 16) & 0x000000FF);
-                var green = ((color >> 8) & 0x000000FF);
-                var blue = ((color) & 0x000000FF);
+                var alpha = (int)color.A;
+                var red = (int)color.R;
+                var green = (int)color.G;
+                var blue = (int)color.B;
 
                 var a = alpha / 255f;
                 red = (int)(red * a);
                 green = (int)(green * a);
                 blue = (int)(blue * a);
 
-                result.Data[index] = (alpha << 24) | (red << 16) | (green << 8) | blue;
+                result.Data[index] = new Rgba32(red, green, blue, alpha);
             }
 
             return result;
@@ -57,7 +61,7 @@ namespace Brewlib.Util
             return kernel;
         }
 
-        public static PinnedBitmap Convolute(Bitmap source, double[,] kernel)
+        public static PinnedBitmap Convolute(Image<Rgba32> source, double[,] kernel)
         {
             var kernelHeight = kernel.GetUpperBound(0) + 1;
             var kernelWidth = kernel.GetUpperBound(1) + 1;
@@ -101,10 +105,10 @@ namespace Brewlib.Util
 
                                 var col = pinnedSource.Data[pixelY * width + pixelX];
                                 var k = kernel[kernelY + halfKernelWidth, kernelX + halfKernelHeight];
-                                a += ((col >> 24) & 0x000000FF) * k;
-                                r += ((col >> 16) & 0x000000FF) * k;
-                                g += ((col >> 8) & 0x000000FF) * k;
-                                b += ((col) & 0x000000FF) * k;
+                                a += col.A * k;
+                                r += col.R * k;
+                                g += col.G * k;
+                                b += col.B * k;
                             }
                         }
 
@@ -121,14 +125,14 @@ namespace Brewlib.Util
                         var blueInt = (int)b;
                         var blue = (byte)((blueInt > 255) ? 255 : ((blueInt < 0) ? 0 : blueInt));
 
-                        result.Data[index++] = (alpha << 24) | (red << 16) | (green << 8) | blue;
+                        result.Data[index++] = new Rgba32(red, green, blue, alpha);
                     }
 
                 return result;
             }
         }
 
-        public static PinnedBitmap ConvoluteAlpha(Bitmap source, double[,] kernel, Color color)
+        public static PinnedBitmap ConvoluteAlpha(Image<Rgba32> source, double[,] kernel, Color color)
         {
             var kernelHeight = kernel.GetUpperBound(0) + 1;
             var kernelWidth = kernel.GetUpperBound(1) + 1;
@@ -145,8 +149,6 @@ namespace Brewlib.Util
                 var index = 0;
                 var halfKernelWidth = kernelWidth >> 1;
                 var halfKernelHeight = kernelHeight >> 1;
-
-                var colorRgb = (color.R << 16) | (color.G << 8) | color.B;
 
                 for (var y = 0; y < height; y++)
                     for (var x = 0; x < width; x++)
@@ -171,36 +173,38 @@ namespace Brewlib.Util
 
                                 var col = pinnedSource.Data[pixelY * width + pixelX];
                                 var k = kernel[kernelY + halfKernelWidth, kernelX + halfKernelHeight];
-                                a += ((col >> 24) & 0x000000FF) * k;
+                                a += (col.A & 0x000000FF) * k;
                             }
                         }
 
                         var alphaInt = (int)a;
                         var alpha = (byte)((alphaInt > 255) ? 255 : ((alphaInt < 0) ? 0 : alphaInt));
 
-                        result.Data[index++] = (alpha << 24) | colorRgb;
+                        result.Data[index++] = new Rgba32(color.R, color.G, color.B, alpha);
                     }
 
                 return result;
             }
         }
 
-        public static Rectangle? FindTransparencyBounds(Bitmap source)
+        public static Rectangle? FindTransparencyBounds(Image<Rgba32> source)
         {
-            var data = source.LockBits(new Rectangle(0, 0, source.Width, source.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
-            var buffer = new byte[data.Height * data.Stride];
-            Marshal.Copy(data.Scan0, buffer, 0, buffer.Length);
-            source.UnlockBits(data);
+            int width = source.Size.Width;
+            int height = source.Size.Height;
+            int stride = width * Unsafe.SizeOf<Rgba32>();
+
+            var buffer = new byte[stride * height];
+            source.CopyPixelDataTo(buffer);
 
             int xMin = int.MaxValue, xMax = int.MinValue, yMin = int.MaxValue, yMax = int.MinValue;
             var foundPixel = false;
 
-            for (var x = 0; x < data.Width; x++)
+            for (var x = 0; x < width; x++)
             {
                 var stop = false;
-                for (var y = 0; y < data.Height; y++)
+                for (var y = 0; y < height; y++)
                 {
-                    var alpha = buffer[y * data.Stride + 4 * x + 3];
+                    var alpha = buffer[y * stride + 4 * x + 3];
                     if (alpha != 0)
                     {
                         xMin = x;
@@ -215,12 +219,12 @@ namespace Brewlib.Util
             if (!foundPixel)
                 return null;
 
-            for (var y = 0; y < data.Height; y++)
+            for (var y = 0; y < height; y++)
             {
                 var stop = false;
-                for (var x = xMin; x < data.Width; x++)
+                for (var x = xMin; x < width; x++)
                 {
-                    var alpha = buffer[y * data.Stride + 4 * x + 3];
+                    var alpha = buffer[y * stride + 4 * x + 3];
                     if (alpha != 0)
                     {
                         yMin = y;
@@ -231,12 +235,12 @@ namespace Brewlib.Util
                 if (stop) break;
             }
 
-            for (var x = data.Width - 1; x >= xMin; x--)
+            for (var x = width - 1; x >= xMin; x--)
             {
                 var stop = false;
-                for (var y = yMin; y < data.Height; y++)
+                for (var y = yMin; y < height; y++)
                 {
-                    var alpha = buffer[y * data.Stride + 4 * x + 3];
+                    var alpha = buffer[y * stride + 4 * x + 3];
                     if (alpha != 0)
                     {
                         xMax = x;
@@ -247,12 +251,12 @@ namespace Brewlib.Util
                 if (stop) break;
             }
 
-            for (var y = data.Height - 1; y >= yMin; y--)
+            for (var y = height - 1; y >= yMin; y--)
             {
                 var stop = false;
                 for (var x = xMin; x <= xMax; x++)
                 {
-                    var alpha = buffer[y * data.Stride + 4 * x + 3];
+                    var alpha = buffer[y * stride + 4 * x + 3];
                     if (alpha != 0)
                     {
                         yMax = y;
@@ -270,21 +274,20 @@ namespace Brewlib.Util
         {
             private GCHandle handle;
 
-            public readonly Bitmap Bitmap;
-            public readonly int[] Data;
+            public readonly Image<Rgba32> Bitmap;
+            public readonly Rgba32[] Data;
 
             public PinnedBitmap(int width, int height)
             {
-                Data = new int[width * height];
+                Data = new Rgba32[width * height];
                 handle = GCHandle.Alloc(Data, GCHandleType.Pinned);
-                Bitmap = new Bitmap(width, height, width * 4, PixelFormat.Format32bppArgb, handle.AddrOfPinnedObject());
+                Bitmap = Image.LoadPixelData<Rgba32>(Data, width, height);
             }
 
-            public static PinnedBitmap FromBitmap(Bitmap bitmap)
+            public static PinnedBitmap FromBitmap(Image<Rgba32> bitmap)
             {
                 var result = new PinnedBitmap(bitmap.Width, bitmap.Height);
-                using (var graphics = Graphics.FromImage(result.Bitmap))
-                    graphics.DrawImage(bitmap, 0, 0);
+                bitmap.CopyPixelDataTo(result.Data);
                 return result;
             }
 
